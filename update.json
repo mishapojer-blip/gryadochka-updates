@@ -1,6 +1,6 @@
 {
-    "game":  2,
+    "game":  3,
     "apk":  2,
     "apkUrl":  "https://github.com/mishapojer-blip/gryadochka-updates/releases/latest/download/Gryadochka.apk",
-    "notes":  "Іконка для iPhone"
+    "notes":  "Квадрат 2x2 = бомба 3x3"
 }

@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="Грядочка">
 <meta name="theme-color" content="#7ccbf5">
 <!-- Bump game-version on every change: the Android app downloads the game again when this number grows -->
-<meta name="game-version" content="2">
+<meta name="game-version" content="3">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-512.png">
 <title>Грядочка — три в ряд</title>
@@ -282,6 +282,13 @@ function runs(){
  const R=[];
  for(let r=0;r<N;r++){let c=0;while(c<N){const t=tt(r,c);let e=c+1;if(t>=0)while(e<N&&tt(r,e)===t)e++;if(t>=0&&e-c>=3){const cells=[];for(let i=c;i<e;i++)cells.push([r,i]);R.push({d:'h',cells})}c=e}}
  for(let c=0;c<N;c++){let r=0;while(r<N){const t=tt(r,c);let e=r+1;if(t>=0)while(e<N&&tt(e,c)===t)e++;if(t>=0&&e-r>=3){const cells=[];for(let i=r;i<e;i++)cells.push([i,c]);R.push({d:'v',cells})}r=e}}
+ // 2×2 squares of the same piece also match (they turn into a 3×3 bomb); overlapping squares count once
+ const used=new Set();
+ for(let r=0;r<N-1;r++)for(let c=0;c<N-1;c++){
+  const t=tt(r,c);if(t<0||tt(r,c+1)!==t||tt(r+1,c)!==t||tt(r+1,c+1)!==t)continue;
+  const cells=[[r,c],[r,c+1],[r+1,c],[r+1,c+1]];if(cells.some(([a,b])=>used.has(a*N+b)))continue;
+  cells.forEach(([a,b])=>used.add(a*N+b));R.push({d:'q',cells});
+ }
  return R;
 }
 function hasMove(){return !!findMove()}
@@ -393,7 +400,7 @@ async function cascade(pref){
   R.forEach(x=>x.cells.forEach(([r,c])=>{const k=r*N+c;cnt[k]=(cnt[k]||0)+1;kill.add(k)}));
   R.forEach(x=>{
    const inter=x.cells.find(([r,c])=>cnt[r*N+c]>1);
-   const sp=x.cells.length>=5?'b':x.cells.length===4?x.d:inter?'x':null;
+   const sp=x.d==='q'?'x':x.cells.length>=5?'b':x.cells.length===4?x.d:inter?'x':null;
    if(!sp)return;
    const spot=inter||x.cells.find(([r,c])=>pref&&pref.some(p=>p[0]===r&&p[1]===c))||x.cells[x.cells.length>>1];
    const k=spot[0]*N+spot[1];
