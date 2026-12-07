@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="Грядочка">
 <meta name="theme-color" content="#7ccbf5">
 <!-- Bump game-version on every change: the Android app downloads the game again when this number grows -->
-<meta name="game-version" content="6">
+<meta name="game-version" content="7">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-512.png">
 <title>Грядочка — три в ряд</title>
@@ -545,7 +545,7 @@ function drawHearts(burn){
  $('hearts').innerHTML=[0,1,2].map(i=>'<svg viewBox="0 0 100 100" class="'+(i<lives||inf()?'':'e')+(burn&&i===lives?' gone':'')+'"><use href="#heart"/></svg>').join('');
  $('hearts').setAttribute('aria-label','Життя: '+lives+' з '+MAXL);
 }
-const PROMO={'05291217':30*60*1000};
+const PROMO={'05291217':{inf:30*60*1000},'12041707':{boost:5}};
 const inf=()=>Date.now()<infUntil;
 function tick(){
  if(regen())drawHearts();
@@ -563,8 +563,11 @@ function promoDialog(){
  const go=()=>{
   const v=$('pc').value.trim();
   if(!PROMO[v]){$('pcm').textContent='Такого коду немає';SFX.bad();return}
-  if(!codes.includes(v))codes.push(v);infUntil=Date.now()+PROMO[v];save();tick();SFX.win();
-  $('ov').classList.remove('on');toast('Безкінечні життя на 30 хвилин!',4000);
+  const pr=PROMO[v];if(!codes.includes(v))codes.push(v);
+  if(pr.inf)infUntil=Date.now()+pr.inf;
+  if(pr.boost){boost.paw+=pr.boost;boost.puke+=pr.boost;boost.fly+=pr.boost}
+  save();tick();ui();SFX.win();
+  $('ov').classList.remove('on');toast(pr.inf?'Безкінечні життя на 30 хвилин!':'+'+pr.boost+' лап, +'+pr.boost+' рудих котів, +'+pr.boost+' мухобійок!',4000);
   if(was)startLevel();
  };
  $('ob').onclick=go;$('pc').onkeydown=e=>{if(e.key==='Enter')go()};
@@ -588,10 +591,6 @@ function startLevel(){
  moves=goal.g==='b'?Math.min(32,12+Math.ceil(hits/2)):goal.g==='d'?14+6*goal.need:goal.g==='g'?Math.min(38,14+Math.ceil(digTotal/1.6)):goal.g==='c'?Math.min(34,10+Math.ceil(want/2.6)):22;
  moves=Math.max(15,moves-cyc*2);movesStart=moves;
  if(aim)setAim(null);sel=null;newBoard();ui();busy=false;armHint();
- if(goal.g==='b')toast('Розбий усі високі грядки — збирай фішки поруч із ними',4000);
- if(goal.g==='d')toast('Спусти песиків на самий низ — прибирай фішки під ними',4000);
- if(goal.g==='g')toast('Скопай усю дернину — збирай фішки просто на зелених клітинках',4000);
- if(goal.g==='c')toast('Збери: '+goal.need.map(x=>x.n+' '+PN[x.t]).join(', '),4000);
 }
 function goalDone(){return goal.g==='b'?bedsLeft<=0:goal.g==='d'?dogsGot>=goal.need:goal.g==='g'?digLeft<=0:goal.g==='c'?goal.need.every(x=>x.got>=x.n):score>=target}
 
