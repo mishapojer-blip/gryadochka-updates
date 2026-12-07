@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="Грядочка">
 <meta name="theme-color" content="#7ccbf5">
 <!-- Bump game-version on every change: the Android app downloads the game again when this number grows -->
-<meta name="game-version" content="4">
+<meta name="game-version" content="5">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-512.png">
 <title>Грядочка — три в ряд</title>
@@ -213,47 +213,37 @@ const SFX={
 };
 ['pointerdown','touchend'].forEach(ev=>document.addEventListener(ev,()=>{if(!muted)ac()},{passive:true}));
 
-/* ---------- levels: 40 maps ----------
+/* ---------- levels: 29 maps (no plain score levels) ----------
    . soil   # no cell   b high bed (1 hit)   B tall high bed (2 hits)   g turf to dig (break a piece on it)
    goal: s = reach score, b = break all high beds, d = bring N doodles down,
          c = collect pieces [[type,count],...] (0 tomato 1 carrot 2 sunflower 3 cucumber 4 eggplant 5 radish),
          g = dig up all the turf */
 const F='........',GG='gggggggg';
 const LV=[
- ['s',[F,F,F,F,F,F,F,F]],
- ['s',['##....##','#......#',F,F,F,F,'#......#','##....##']],
  ['c',[F,F,F,F,F,F,F,F],[[0,20],[2,20]]],
  ['b',[F,F,F,'..bbbb..','..bbbb..',F,F,F]],
  ['d',[F,F,F,F,F,F,F,F],2],
- ['s',['#..##..#',F,F,F,F,'#......#','##....##','###..###']],
  ['g',[F,F,'..gggg..','..gggg..','..gggg..','..gggg..',F,F]],
  ['b',[F,'...bb...','..b..b..','.b....b.','.b....b.','..b..b..','...bb...',F]],
  ['d',[F,F,'..#..#..',F,F,'..#..#..',F,F],2],
- ['s',['##....##','##....##',F,F,F,F,'##....##','##....##']],
  ['c',['##....##',F,F,F,F,F,F,'##....##'],[[1,20],[3,20]]],
  ['b',[F,F,'bbbbbbbb',F,F,'BB....BB',F,F]],
  ['d',[F,F,F,'#......#','##....##',F,F,F],3],
- ['s',['###..###','##....##','#......#',F,F,'#......#','##....##','###..###']],
  ['g',[F,'...gg...','...gg...',GG,GG,'...gg...','...gg...',F]],
  ['b',[F,'.b.b.b..',F,'..b.b.b.',F,'.b.b.b..',F,F]],
  ['d',['...##...','...##...',F,F,F,F,'...##...','...##...'],3],
- ['s',[F,F,F,'...##...','...##...',F,F,F]],
  ['c',[F,F,F,'...##...','...##...',F,F,F],[[4,15],[5,15],[0,15]]],
  ['b',[F,F,F,F,'bBbBbBbB',F,F,F]],
  ['d',[F,F,'..b..b..',F,'.b....b.',F,F,F],3],
- ['s',['###..###','##....##','#......#',F,F,F,F,F]],
  ['g',[GG,F,GG,F,GG,F,GG,F]],
  ['b',[F,F,'..BBBB..','..B..B..','..B..B..','..BBBB..',F,F]],
  ['d',[F,F,F,F,F,F,F,F],4],
- ['s',[F,'#......#','##....##','###..###','###..###','##....##','#......#',F]],
  ['c',['#......#',F,F,F,F,F,F,'#......#'],[[2,25],[3,25]]],
  ['b',['bb....bb','b......b',F,F,F,F,'B......B','BB....BB']],
  ['d',[F,F,'#......#','##....##','##....##','#......#',F,F],3],
- ['s',['..#..#..','..#..#..',F,F,F,F,'..#..#..','..#..#..']],
  ['g',[F,'.gggggg.','.gbggbg.','.gggggg.','.gggggg.','.gbggbg.','.gggggg.',F]],
  ['b',['b.......','bb......','.bb.....','..bb....','...bb...','....bb..','.....bb.','......bb']],
  ['d',[F,F,F,'.B.BB.B.',F,F,F,F],4],
- ['s',['#......#',F,F,F,F,F,F,'#......#']],
  ['c',[F,F,'..#..#..',F,F,'..#..#..',F,F],[[0,20],[1,20],[2,20],[5,10]]],
  ['b',['B......B','.b....b.','..b..b..','...BB...','...BB...','..b..b..','.b....b.','B......B']],
  ['d',[F,F,F,F,'###..###',F,F,F],4],
