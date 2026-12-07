@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="Грядочка">
 <meta name="theme-color" content="#7ccbf5">
 <!-- Bump game-version on every change: the Android app downloads the game again when this number grows -->
-<meta name="game-version" content="3">
+<meta name="game-version" content="4">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-512.png">
 <title>Грядочка — три в ряд</title>
@@ -50,6 +50,11 @@ h1{margin:0;font-size:32px;line-height:1.05;font-weight:800;color:#2f6b1f;text-s
 #board{position:relative;width:100%;height:100%;border-radius:12px;overflow:hidden;touch-action:none;background:#00000024}
 .cell{position:absolute;width:calc(12.5% + 1px);height:calc(12.5% + 1px);background:#5b3a20;box-shadow:inset 0 2px 3px #0005}.cell.o{background:#4d311a}
 .cell.exit::after{content:"";position:absolute;left:32%;right:32%;bottom:3%;height:16%;background:#ffe680;clip-path:polygon(0 0,100% 0,50% 100%);opacity:.85}
+.cell{transition:background-color .35s}
+.cell.sod{background:radial-gradient(circle at 25% 30%,#9ad65a 0 7%,#0000 8%),radial-gradient(circle at 70% 65%,#9ad65a 0 6%,#0000 7%),radial-gradient(circle at 60% 22%,#4d8a24 0 5%,#0000 6%),radial-gradient(circle at 30% 75%,#4d8a24 0 5%,#0000 6%),#6cb33f;box-shadow:inset 0 0 0 2px #3f7a1c,inset 0 3px 3px #ffffff40}
+.cell.sod.o{background-color:#62a637}
+.cell.dug{animation:dig .45s ease-out}
+.want{display:flex;gap:8px;flex-wrap:wrap}.want span{display:inline-flex;align-items:center;gap:1px;font-size:20px}.want svg{width:26px;height:26px;flex:none}.want .ok{color:#3d8a22}
 .bed{position:absolute;width:12.5%;height:12.5%;z-index:1;pointer-events:none;transition:transform .3s,opacity .3s}.bed svg{width:100%;height:100%;display:block;filter:drop-shadow(0 3px 2px #0008)}
 .bed.hit{animation:shake .3s}.bed.gone{transform:scale(1.3);opacity:0}
 .tile{position:absolute;left:0;top:0;width:12.5%;height:12.5%;z-index:2;transition:transform .26s cubic-bezier(.3,.8,.4,1);will-change:transform}
@@ -104,6 +109,7 @@ button:disabled{opacity:.45;box-shadow:none}
 @keyframes beat{50%{transform:scale(1.08)}}
 @keyframes pin{from{transform:scale(.7);opacity:0}}
 @keyframes shake{25%{transform:translateX(-6%) rotate(-4deg)}75%{transform:translateX(6%) rotate(4deg)}}
+@keyframes dig{0%{background-color:#a0d468;box-shadow:inset 0 0 0 4px #c9f29a}100%{}}
 @keyframes burn{0%{opacity:1;filter:none;transform:scale(1.5)}100%{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.tile.hint svg,.sp-b svg,.sp-x,.mv.low{animation:none}#wg{transition-duration:1.5s}}
 </style>
@@ -202,47 +208,61 @@ const SFX={
  puke:()=>{tone(200,.45,'sawtooth',.07,0,70);tone(140,.35,'square',.04,.12,60);tone(90,.3,'sine',.12,.3,50)},
  dog:()=>{tone(330,.09,'square',.07,0,220);tone(360,.12,'square',.07,.14,200);[659,784,988].forEach((f,i)=>tone(f,.14,'triangle',.1,.3+i*.06))},
  fly:()=>{tone(1800,.05,'sawtooth',.06,0,400);tone(110,.14,'square',.2,.04,50);tone(70,.2,'sine',.25,.05,40)},
- bed:()=>{tone(180,.12,'triangle',.18,0,90);tone(90,.1,'square',.04,.02,60)}
+ bed:()=>{tone(180,.12,'triangle',.18,0,90);tone(90,.1,'square',.04,.02,60)},
+ dig:()=>{tone(140,.09,'triangle',.16,0,70);tone(420,.06,'sine',.05,.03,260)}
 };
 ['pointerdown','touchend'].forEach(ev=>document.addEventListener(ev,()=>{if(!muted)ac()},{passive:true}));
 
-/* ---------- levels: 30 maps ----------
-   . soil   # no cell   b high bed (1 hit)   B tall high bed (2 hits)
-   goal: s = reach score, b = break all high beds, d = bring N doodles down */
-const F='........';
+/* ---------- levels: 40 maps ----------
+   . soil   # no cell   b high bed (1 hit)   B tall high bed (2 hits)   g turf to dig (break a piece on it)
+   goal: s = reach score, b = break all high beds, d = bring N doodles down,
+         c = collect pieces [[type,count],...] (0 tomato 1 carrot 2 sunflower 3 cucumber 4 eggplant 5 radish),
+         g = dig up all the turf */
+const F='........',GG='gggggggg';
 const LV=[
  ['s',[F,F,F,F,F,F,F,F]],
  ['s',['##....##','#......#',F,F,F,F,'#......#','##....##']],
+ ['c',[F,F,F,F,F,F,F,F],[[0,20],[2,20]]],
  ['b',[F,F,F,'..bbbb..','..bbbb..',F,F,F]],
  ['d',[F,F,F,F,F,F,F,F],2],
  ['s',['#..##..#',F,F,F,F,'#......#','##....##','###..###']],
+ ['g',[F,F,'..gggg..','..gggg..','..gggg..','..gggg..',F,F]],
  ['b',[F,'...bb...','..b..b..','.b....b.','.b....b.','..b..b..','...bb...',F]],
  ['d',[F,F,'..#..#..',F,F,'..#..#..',F,F],2],
  ['s',['##....##','##....##',F,F,F,F,'##....##','##....##']],
+ ['c',['##....##',F,F,F,F,F,F,'##....##'],[[1,20],[3,20]]],
  ['b',[F,F,'bbbbbbbb',F,F,'BB....BB',F,F]],
  ['d',[F,F,F,'#......#','##....##',F,F,F],3],
  ['s',['###..###','##....##','#......#',F,F,'#......#','##....##','###..###']],
+ ['g',[F,'...gg...','...gg...',GG,GG,'...gg...','...gg...',F]],
  ['b',[F,'.b.b.b..',F,'..b.b.b.',F,'.b.b.b..',F,F]],
  ['d',['...##...','...##...',F,F,F,F,'...##...','...##...'],3],
  ['s',[F,F,F,'...##...','...##...',F,F,F]],
+ ['c',[F,F,F,'...##...','...##...',F,F,F],[[4,15],[5,15],[0,15]]],
  ['b',[F,F,F,F,'bBbBbBbB',F,F,F]],
  ['d',[F,F,'..b..b..',F,'.b....b.',F,F,F],3],
  ['s',['###..###','##....##','#......#',F,F,F,F,F]],
+ ['g',[GG,F,GG,F,GG,F,GG,F]],
  ['b',[F,F,'..BBBB..','..B..B..','..B..B..','..BBBB..',F,F]],
  ['d',[F,F,F,F,F,F,F,F],4],
  ['s',[F,'#......#','##....##','###..###','###..###','##....##','#......#',F]],
+ ['c',['#......#',F,F,F,F,F,F,'#......#'],[[2,25],[3,25]]],
  ['b',['bb....bb','b......b',F,F,F,F,'B......B','BB....BB']],
  ['d',[F,F,'#......#','##....##','##....##','#......#',F,F],3],
  ['s',['..#..#..','..#..#..',F,F,F,F,'..#..#..','..#..#..']],
+ ['g',[F,'.gggggg.','.gbggbg.','.gggggg.','.gggggg.','.gbggbg.','.gggggg.',F]],
  ['b',['b.......','bb......','.bb.....','..bb....','...bb...','....bb..','.....bb.','......bb']],
  ['d',[F,F,F,'.B.BB.B.',F,F,F,F],4],
  ['s',['#......#',F,F,F,F,F,F,'#......#']],
+ ['c',[F,F,'..#..#..',F,F,'..#..#..',F,F],[[0,20],[1,20],[2,20],[5,10]]],
  ['b',['B......B','.b....b.','..b..b..','...BB...','...BB...','..b..b..','.b....b.','B......B']],
  ['d',[F,F,F,F,'###..###',F,F,F],4],
  ['b',[F,'.bb..bb.','bbbbbbbb','bbbBBbbb','.bbbbbb.','..bbbb..','...bb...',F]],
+ ['g',['##....##','#.gggg.#','.gggggg.','.gggggg.','.gggggg.','.gggggg.','#.gggg.#','##....##']],
  ['d',['#..##..#',F,F,F,F,'#......#','##....##','###..###'],5]
 ];
-let G=[],BE=[],goal={g:'s',need:0},bedsLeft=0,bedsTotal=0,dogsGot=0;
+const PN=['помідорів','морквин','соняхів','огірків','баклажанів','редисок'];
+let G=[],BE=[],D=[],DE=[],goal={g:'s',need:0},bedsLeft=0,bedsTotal=0,dogsGot=0,digLeft=0,digTotal=0;
 const DOG=T+1;
 
 /* ---------- board ---------- */
@@ -257,12 +277,13 @@ const exitRow=c=>{let r=N-1;while(r>=0&&G[r][c]<0)r--;return r};
 function countDogs(){let n=0;for(const row of B)for(const o of row)if(o&&o.t===DOG)n++;return n}
 
 function newBoard(){
- bd.innerHTML='';B=[];BE=[];
- for(let r=0;r<N;r++){B.push([]);BE.push([]);
+ bd.innerHTML='';B=[];BE=[];DE=[];
+ for(let r=0;r<N;r++){B.push([]);BE.push([]);DE.push([]);
   for(let c=0;c<N;c++){
-   B[r].push(null);BE[r].push(null);
+   B[r].push(null);BE[r].push(null);DE[r].push(null);
    if(G[r][c]<0)continue;
-   const cl=document.createElement('div');cl.className='cell'+((r+c)%2?' o':'')+(goal.g==='d'&&exitRow(c)===r?' exit':'');pos(cl,r,c);bd.appendChild(cl);
+   const cl=document.createElement('div');cl.className='cell'+((r+c)%2?' o':'')+(goal.g==='d'&&exitRow(c)===r?' exit':'')+(D[r][c]?' sod':'');pos(cl,r,c);bd.appendChild(cl);
+   if(D[r][c])DE[r][c]=cl;
   }}
  for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(G[r][c]>0){const e=document.createElement('div');e.className='bed';e.innerHTML=bedSvg(G[r][c]);pos(e,r,c);bd.appendChild(e);BE[r][c]=e}
  for(let r=0;r<N;r++)for(let c=0;c<N;c++){
@@ -334,9 +355,15 @@ async function clearCells(kill,make){
  const pk=new Set(),hits=new Set();
  for(const k of kill){const r=k/N|0,c=k%N;if(G[r][c]>0)hits.add(k);else if(B[r][c]&&B[r][c].t!==DOG)pk.add(k)}
  for(const k of[...pk,...keep]){const r=k/N|0,c=k%N;for(const[dr,dc]of[[1,0],[-1,0],[0,1],[0,-1]])if(ok(r+dr,c+dc)&&G[r+dr][c+dc]>0)hits.add((r+dr)*N+c+dc)}
+ // collect goal: count every cleared piece of a wanted kind
+ if(goal.g==='c')for(const k of pk){const t=B[k/N|0][k%N].t,w=goal.need.find(x=>x.t===t);if(w)w.got++}
+ // dig goal: a piece broken (or turned into a special) on turf digs that cell up
+ let dug=0;
+ for(const k of[...pk,...keep]){const r=k/N|0,c=k%N;if(!D[r][c])continue;D[r][c]=0;digLeft--;dug++;const e=DE[r][c];DE[r][c]=null;e.classList.remove('sod');e.classList.add('dug');setTimeout(()=>e.classList.remove('dug'),450)}
+ if(dug)SFX.dig();
  if([...pk].some(k=>B[k/N|0][k%N].sp))SFX.special();
  if(pk.size||make.length)SFX.match(combo);if(make.length)SFX.make();
- const pts=(pk.size+make.length)*10*combo+hits.size*20;score+=pts;
+ const pts=(pk.size+make.length)*10*combo+hits.size*20+dug*10;score+=pts;
  const all=[...pk,...hits];let sr=0,sc=0;for(const k of all){sr+=k/N|0;sc+=k%N}
  if(all.length)fx('+'+pts,(sc/all.length+.5)*12.5,(sr/all.length+.5)*12.5);
  if(combo>=2)fx(combo>=4?'Неймовірно!':combo>=3?'Чудово!':'Комбо ×'+combo,50,45,true);
@@ -487,7 +514,7 @@ function endTurn(){
  }
  if(moves<=0){
   SFX.lose();loseLife();
-  const miss=goal.g==='b'?'Залишилось високих грядок: '+bedsLeft+'. ':goal.g==='d'?'Песиків спущено: '+dogsGot+' з '+goal.need+'. ':'Не вистачило '+(target-score)+' очок. ';
+  const miss=goal.g==='b'?'Залишилось високих грядок: '+bedsLeft+'. ':goal.g==='d'?'Песиків спущено: '+dogsGot+' з '+goal.need+'. ':goal.g==='g'?'Залишилось скопати: '+digLeft+'. ':goal.g==='c'?'Не вистачило: '+goal.need.filter(x=>x.got<x.n).map(x=>(x.n-x.got)+' '+PN[x.t]).join(', ')+'. ':'Не вистачило '+(target-score)+' очок. ';
   if(inf())show('','Ходи закінчились',miss+'Життя зараз безкінечні — пробуй ще!','Ще раз',()=>startLevel());
   else if(lives>0)show('','Ходи закінчились',miss+'Залишилось життів: '+lives+'. Спробуй ще раз — у тебе вийде!','Ще раз',()=>startLevel());
   else show('','Ходи закінчились',miss+'Це було останнє життя — нове з\'явиться через '+fmt(left())+'.','Добре',()=>startLevel());
@@ -506,6 +533,8 @@ function ui(){
  let lab,sc,pr;
  if(goal.g==='b'){lab='Розбий усі високі грядки';sc=bedsLeft+' <small>залишилось · '+score+' очок</small>';pr=1-bedsLeft/Math.max(1,bedsTotal)}
  else if(goal.g==='d'){lab='Спусти песиків на самий низ';sc=dogsGot+' <small>/ '+goal.need+' песиків · '+score+' очок</small>';pr=dogsGot/goal.need}
+ else if(goal.g==='g'){lab='Скопай усю дернину';sc=digLeft+' <small>залишилось · '+score+' очок</small>';pr=1-digLeft/Math.max(1,digTotal)}
+ else if(goal.g==='c'){lab='Збери врожай';let a=0,s=0;sc='<span class="want">'+goal.need.map(x=>{const l=Math.max(0,x.n-x.got);a+=x.n-l;s+=x.n;return'<span'+(l?'':' class="ok"')+'><svg viewBox="0 0 100 100"><use href="#p'+x.t+'"/></svg>'+(l||'✓')+'</span>'}).join('')+'</span>';pr=a/s}
  else{lab='Набери очки · ціль '+target;sc=score+' <small>/ '+target+'</small>';pr=score/target}
  $('lab').textContent=lab;$('sc').innerHTML=sc;
  $('mv').textContent=moves;$('mvb').classList.toggle('low',moves<=3&&moves>0);
@@ -560,18 +589,23 @@ function noLives(){busy=true;stopHint();waiting=true;show('','Життя зак�
 function startLevel(){
  if(lives<=0&&!inf()){noLives();return}
  const def=LV[(level-1)%LV.length],cyc=Math.floor((level-1)/LV.length);
- goal={g:def[0],need:def[2]||0};
+ goal={g:def[0],need:def[0]==='c'?def[2].map(([t,n])=>({t,n,got:0})):def[2]||0};
  G=def[1].map(row=>[...row].map(ch=>ch==='#'?-1:ch==='b'?1:ch==='B'?2:0));
+ D=def[1].map(row=>[...row].map(ch=>ch==='g'?1:0));
  bedsTotal=0;let hits=0;for(const row of G)for(const v of row)if(v>0){bedsTotal++;hits+=v}
- bedsLeft=bedsTotal;dogsGot=0;score=0;combo=0;
+ digTotal=0;for(const row of D)for(const v of row)digTotal+=v;
+ bedsLeft=bedsTotal;digLeft=digTotal;dogsGot=0;score=0;combo=0;
  target=900+60*(level-1);
- moves=goal.g==='b'?Math.min(32,12+Math.ceil(hits/2)):goal.g==='d'?14+6*goal.need:22;
+ const want=goal.g==='c'?goal.need.reduce((s,x)=>s+x.n,0):0;
+ moves=goal.g==='b'?Math.min(32,12+Math.ceil(hits/2)):goal.g==='d'?14+6*goal.need:goal.g==='g'?Math.min(38,14+Math.ceil(digTotal/1.6)):goal.g==='c'?Math.min(34,10+Math.ceil(want/2.6)):22;
  moves=Math.max(15,moves-cyc*2);movesStart=moves;
  if(aim)setAim(null);sel=null;newBoard();ui();busy=false;armHint();
  if(goal.g==='b')toast('Розбий усі високі грядки — збирай фішки поруч із ними',4000);
  if(goal.g==='d')toast('Спусти песиків на самий низ — прибирай фішки під ними',4000);
+ if(goal.g==='g')toast('Скопай усю дернину — збирай фішки просто на зелених клітинках',4000);
+ if(goal.g==='c')toast('Збери: '+goal.need.map(x=>x.n+' '+PN[x.t]).join(', '),4000);
 }
-function goalDone(){return goal.g==='b'?bedsLeft<=0:goal.g==='d'?dogsGot>=goal.need:score>=target}
+function goalDone(){return goal.g==='b'?bedsLeft<=0:goal.g==='d'?dogsGot>=goal.need:goal.g==='g'?digLeft<=0:goal.g==='c'?goal.need.every(x=>x.got>=x.n):score>=target}
 
 /* ---------- wheel ---------- */
 function pt(a,r){a=a*Math.PI/180;return(100+r*Math.sin(a)).toFixed(2)+' '+(100-r*Math.cos(a)).toFixed(2)}

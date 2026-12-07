@@ -1,6 +1,6 @@
 {
-    "game":  3,
+    "game":  4,
     "apk":  2,
     "apkUrl":  "https://github.com/mishapojer-blip/gryadochka-updates/releases/latest/download/Gryadochka.apk",
-    "notes":  "Квадрат 2x2 = бомба 3x3"
+    "notes":  "Нові рівні: збери врожай і скопай дернину"
 }
