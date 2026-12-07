@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="Грядочка">
 <meta name="theme-color" content="#7ccbf5">
 <!-- Bump game-version on every change: the Android app downloads the game again when this number grows -->
-<meta name="game-version" content="5">
+<meta name="game-version" content="6">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-512.png">
 <title>Грядочка — три в ряд</title>
@@ -50,10 +50,8 @@ h1{margin:0;font-size:32px;line-height:1.05;font-weight:800;color:#2f6b1f;text-s
 #board{position:relative;width:100%;height:100%;border-radius:12px;overflow:hidden;touch-action:none;background:#00000024}
 .cell{position:absolute;width:calc(12.5% + 1px);height:calc(12.5% + 1px);background:#5b3a20;box-shadow:inset 0 2px 3px #0005}.cell.o{background:#4d311a}
 .cell.exit::after{content:"";position:absolute;left:32%;right:32%;bottom:3%;height:16%;background:#ffe680;clip-path:polygon(0 0,100% 0,50% 100%);opacity:.85}
-.cell{transition:background-color .35s}
-.cell.sod{background:radial-gradient(circle at 25% 30%,#9ad65a 0 7%,#0000 8%),radial-gradient(circle at 70% 65%,#9ad65a 0 6%,#0000 7%),radial-gradient(circle at 60% 22%,#4d8a24 0 5%,#0000 6%),radial-gradient(circle at 30% 75%,#4d8a24 0 5%,#0000 6%),#6cb33f;box-shadow:inset 0 0 0 2px #3f7a1c,inset 0 3px 3px #ffffff40}
-.cell.sod.o{background-color:#62a637}
-.cell.dug{animation:dig .45s ease-out}
+.cell.sod{background:#6cb33f url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' fill='%236cb33f'/><rect x='1' y='1' width='38' height='38' fill='none' stroke='%233f7a1c' stroke-width='2'/><g fill='none' stroke-width='2' stroke-linecap='round'><path d='M9 14l1-5 2 5M27 28l1-5 2 5' stroke='%239ad65a'/><path d='M25 11l1-4 2 4M10 31l1-4 2 4' stroke='%234d8a24'/></g></svg>") 0 0/100% 100%;box-shadow:none}
+.puff{position:absolute;width:12.5%;height:12.5%;z-index:3;pointer-events:none;border-radius:50%;background:radial-gradient(#b5e27e 0 35%,#8a5a2e 36% 55%,#0000 56%);animation:puff .45s ease-out forwards;will-change:transform,opacity}
 .want{display:flex;gap:8px;flex-wrap:wrap}.want span{display:inline-flex;align-items:center;gap:1px;font-size:20px}.want svg{width:26px;height:26px;flex:none}.want .ok{color:#3d8a22}
 .bed{position:absolute;width:12.5%;height:12.5%;z-index:1;pointer-events:none;transition:transform .3s,opacity .3s}.bed svg{width:100%;height:100%;display:block;filter:drop-shadow(0 3px 2px #0008)}
 .bed.hit{animation:shake .3s}.bed.gone{transform:scale(1.3);opacity:0}
@@ -109,7 +107,7 @@ button:disabled{opacity:.45;box-shadow:none}
 @keyframes beat{50%{transform:scale(1.08)}}
 @keyframes pin{from{transform:scale(.7);opacity:0}}
 @keyframes shake{25%{transform:translateX(-6%) rotate(-4deg)}75%{transform:translateX(6%) rotate(4deg)}}
-@keyframes dig{0%{background-color:#a0d468;box-shadow:inset 0 0 0 4px #c9f29a}100%{}}
+@keyframes puff{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.5);opacity:0}}
 @keyframes burn{0%{opacity:1;filter:none;transform:scale(1.5)}100%{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.tile.hint svg,.sp-b svg,.sp-x,.mv.low{animation:none}#wg{transition-duration:1.5s}}
 </style>
@@ -349,7 +347,7 @@ async function clearCells(kill,make){
  if(goal.g==='c')for(const k of pk){const t=B[k/N|0][k%N].t,w=goal.need.find(x=>x.t===t);if(w)w.got++}
  // dig goal: a piece broken (or turned into a special) on turf digs that cell up
  let dug=0;
- for(const k of[...pk,...keep]){const r=k/N|0,c=k%N;if(!D[r][c])continue;D[r][c]=0;digLeft--;dug++;const e=DE[r][c];DE[r][c]=null;e.classList.remove('sod');e.classList.add('dug');setTimeout(()=>e.classList.remove('dug'),450)}
+ for(const k of[...pk,...keep]){const r=k/N|0,c=k%N;if(!D[r][c])continue;D[r][c]=0;digLeft--;dug++;const e=DE[r][c];DE[r][c]=null;e.classList.remove('sod');const f=document.createElement('div');f.className='puff';pos(f,r,c);bd.appendChild(f);setTimeout(()=>f.remove(),470)}
  if(dug)SFX.dig();
  if([...pk].some(k=>B[k/N|0][k%N].sp))SFX.special();
  if(pk.size||make.length)SFX.match(combo);if(make.length)SFX.make();

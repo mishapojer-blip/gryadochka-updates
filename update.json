@@ -1,6 +1,6 @@
 {
-    "game":  5,
+    "game":  6,
     "apk":  2,
     "apkUrl":  "https://github.com/mishapojer-blip/gryadochka-updates/releases/latest/download/Gryadochka.apk",
-    "notes":  "Без рівнів на очки"
+    "notes":  "Рівні з дерниною працюють плавніше"
 }
