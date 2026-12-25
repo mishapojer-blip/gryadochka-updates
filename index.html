@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="Грядочка">
 <meta name="theme-color" content="#7ccbf5">
 <!-- Bump game-version on every change: the Android app downloads the game again when this number grows -->
-<meta name="game-version" content="8">
+<meta name="game-version" content="9">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-512.png">
 <title>Грядочка — три в ряд</title>
@@ -247,13 +247,13 @@ const LV=[
  ['d',[F,F,'#......#','##....##','##....##','#......#',F,F],3],
  ['g',[F,'.gggggg.','.gbggbg.','.gggggg.','.gggggg.','.gbggbg.','.gggggg.',F]],
  ['b',['b.......','bb......','.bb.....','..bb....','...bb...','....bb..','.....bb.','......bb']],
- ['d',[F,F,F,'.B.BB.B.',F,F,F,F],4],
+ ['d',[F,F,F,'.B.BB.B.',F,F,F,F],3],
  ['c',[F,F,'..#..#..',F,F,'..#..#..',F,F],[[0,20],[1,20],[2,20],[5,10]]],
  ['b',['B......B','.b....b.','..b..b..','...BB...','...BB...','..b..b..','.b....b.','B......B']],
  ['d',[F,F,F,F,'###..###',F,F,F],4],
  ['b',[F,'.bb..bb.','bbbbbbbb','bbbBBbbb','.bbbbbb.','..bbbb..','...bb...',F]],
  ['g',['##....##','#.gggg.#','.gggggg.','.gggggg.','.gggggg.','.gggggg.','#.gggg.#','##....##']],
- ['d',['#..##..#',F,F,F,F,'#......#','##....##','###..###'],5],
+ ['d',['#..##..#',F,F,F,F,'#......#','##....##','###..###'],3],
  ['c',['##....##','#......#',F,F,F,F,'#......#','##....##'],[[0,20],[4,20]]],
  ['b',[F,F,'..bbbb..','..b..b..','..b..b..','..bbbb..',F,F]],
  ['d',[F,F,'#......#',F,F,'#......#',F,F],3],
@@ -271,7 +271,7 @@ const LV=[
  ['c',['#......#','#......#',F,F,F,F,'##....##','##....##'],[[3,25],[0,25]]],
  ['g',[F,'...gg...','..gggg..','.gggggg.','.gggggg.','..gggg..','...gg...',F]],
  ['b',[F,'b.bbbb.b',F,F,F,'b.BBBB.b',F,F]],
- ['d',['..#..#..',F,F,'..#..#..',F,F,'..#..#..',F],3],
+ ['d',['..#..#..',F,F,'..#..#..',F,F,F,F],2],
  ['g',[F,'.gb..bg.','.gg..gg.','..gggg..','..gggg..','.gg..gg.','.gb..bg.',F]],
  ['b',[F,'b..bb..b','..bBBb..',F,F,'..bBBb..','b..bb..b',F]],
  ['c',[F,F,F,'##....##','##....##',F,F,F],[[0,15],[1,15],[2,15],[3,15]]],
@@ -432,7 +432,9 @@ function hitBeds(hits){
  if(hits.size)SFX.bed();
 }
 
-// pieces fall straight down through empty spots and over high beds; new ones drop in from the top
+// pieces fall straight down through empty spots and over high beds; new ones drop in from the top.
+// Doodles can't get past a bed or a weed: the way down has to be cleared first.
+const blocked=(from,to,c)=>{for(let r=from+1;r<to;r++)if(r>=0&&G[r][c]>0)return true;return false};
 function gravity(){
  let quota=0,force=false;
  if(goal.g==='d'){const on=countDogs(),still=goal.need-dogsGot-on;quota=Math.max(0,Math.min(still,2-on));force=on===0&&quota>0}
@@ -442,8 +444,9 @@ function gravity(){
   for(let r=0;r<N;r++)B[r][c]=null;
   for(let i=0,k=1;i<cells.length;i++){
    const r=cells[i];
-   if(i<ps.length){B[r][c]=ps[i];continue}
-   let t=rnd();if(quota>0&&(force||Math.random()<.12)){t=DOG;quota--;force=false}
+   const j=ps.findIndex(o=>o.t!==DOG||!blocked(o.r,r,c));
+   if(j>=0){B[r][c]=ps.splice(j,1)[0];continue}
+   let t=rnd();if(quota>0&&!blocked(-1,r,c)&&(force||Math.random()<.12)){t=DOG;quota--;force=false}
    const o=B[r][c]=mk(-k++,c,t);if(tier&&t<T&&Math.random()<.02){o.web=true;draw(o)}
   }
  }
@@ -467,7 +470,7 @@ function growWeeds(){
 async function collectDogs(){
  if(goal.g!=='d')return false;let got=0;
  for(let c=0;c<N;c++){
-  let r=N-1;while(r>=0&&G[r][c]!==0)r--;if(r<0)continue;
+  const r=exitRow(c);if(r<0)continue;
   const o=B[r][c];if(!o||o.t!==DOG)continue;
   got++;dogsGot++;B[r][c]=null;o.el.classList.add('pop');setTimeout(()=>o.el.remove(),300);
   fx('Гав!',(c+.5)*12.5,(r+.5)*12.5,true);
@@ -660,9 +663,9 @@ function startLevel(){
  bedsLeft=bedsTotal;digLeft=digTotal;dogsGot=0;score=0;combo=0;
  target=900+60*(level-1);
  const want=goal.g==='c'?goal.need.reduce((s,x)=>s+x.n,0):0;
- moves=goal.g==='b'?Math.min(32,12+Math.ceil(hits/2)):goal.g==='d'?14+6*goal.need:goal.g==='g'?Math.min(38,14+Math.ceil(digTotal/1.6)):goal.g==='c'?Math.min(34,10+Math.ceil(want/2.6)):22;
+ moves=goal.g==='b'?Math.min(32,12+Math.ceil(hits/2)):goal.g==='d'?12+8*goal.need+Math.min(8,hits):goal.g==='g'?Math.min(38,14+Math.ceil(digTotal/1.6)):goal.g==='c'?Math.min(34,10+Math.ceil(want/2.6)):22;
  // the new obstacles eat moves, so give some back; from tier 4 on the budget shrinks again
- if(tier)moves+=(goal.g==='d'?3*goal.need:0)+(tier>=3?4:0);
+ if(tier)moves+=(goal.g==='d'?2*goal.need+(tier>=2?4:0):0)+(tier>=3?4:0);
  moves=Math.max(15,moves-Math.max(0,Math.min(tier-3,4)));movesStart=moves;
  // weeds start on plain soil, away from the top row and the edges
  W=G.map(row=>row.map(()=>0));const soil=[];
